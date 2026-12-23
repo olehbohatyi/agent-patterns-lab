@@ -161,3 +161,6 @@ python agent_graph.py "reverse a string" --judge jev
 This sends review text (which quotes generated code) to a third party, and it has had one small live comparison against
 the LLM judge (27 reviews, `calibration/`); see `NOTES.md`. `pytest test_judge.py` covers it with a faked SDK and makes no live calls.
 
+## License
+
+[MIT](LICENSE)
