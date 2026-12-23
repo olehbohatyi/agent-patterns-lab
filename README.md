@@ -1,5 +1,8 @@
 # agent-patterns-lab
 
+[![tests](https://github.com/olehbohatyi/agent-patterns-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/olehbohatyi/agent-patterns-lab/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 A minimal demonstration of an "agent loop": a script that calls the `claude` CLI to generate a
 solution and its tests, then repeatedly runs pytest and feeds failures back to Claude as a new
 prompt until the tests pass or an attempt limit is reached.
