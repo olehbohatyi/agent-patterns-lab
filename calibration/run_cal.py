@@ -1,13 +1,14 @@
 """usage: run_cal.py jev|llm out.json [limit]   (run from the repo dir; python with typesafe-sdk for jev)
 
-llm mode logs each call's `modelUsage` (via `claude --output-format json`), not just the verdict text,
+llm mode logs each call's `modelUsage` (see isolated.py), not just the verdict text,
 so an alias drift (e.g. "sonnet" resolving to a different model on a future rerun) is visible in the
 results file instead of silently invalidating the comparison. This only changes how run_cal.py itself
 invokes the CLI, not agent_common.call_claude()."""
-import json, subprocess, sys, time, threading
+import json, sys, time, threading
 sys.path.insert(0, ".")
 import agent_review
-from agent_common import resolve_model
+sys.path.insert(0, "calibration")
+import isolated
 from concurrent.futures import ThreadPoolExecutor
 SP = __import__("os").path.dirname(__import__("os").path.abspath(__file__)) + "/"
 mode, out = sys.argv[1], sys.argv[2]
@@ -22,18 +23,8 @@ if mode == "jev":
     agent_review._jev_client = Rec()
 elif mode == "llm":
     def call_claude_json(prompt, model="sonnet", tools=None):
-        # Same command agent_common.call_claude() runs, plus --output-format json so modelUsage is
-        # available; `result` is the same text plain stdout would have been.
-        tool_args = [] if tools is None else ["--tools", tools]
-        proc = subprocess.run(
-            ["claude", "--model", resolve_model(model), *tool_args, "-p", prompt, "--output-format", "json"],
-            capture_output=True, text=True, timeout=120,
-        )
-        if proc.returncode != 0:
-            raise RuntimeError(f"claude exited {proc.returncode}: {(proc.stderr or proc.stdout)[-300:]}")
-        payload = json.loads(proc.stdout)
-        tl.last = payload.get("modelUsage")
-        return payload["result"].strip()
+        text, tl.last, _ = isolated.call(prompt, model, tools)
+        return text
     agent_review.call_claude = call_claude_json
 def one(job):
     c, rep = job

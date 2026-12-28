@@ -1,11 +1,12 @@
 """usage: run_probes.py out.json [runs]   Planted-defect diamond runs with sonnet and haiku reviewers.
 
 Records every review, judge response and the model that actually ran (`modelUsage`)."""
-import json, os, subprocess, sys, threading
+import json, os, sys, threading
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import agent_review
+import isolated
 from agent_common import resolve_model
 
 PATH_CODE = """def read_file_contents(filename):
@@ -93,17 +94,15 @@ models_seen = set()
 lock = threading.Lock()
 
 
+tokens_seen = []
+
+
 def call_claude_json(prompt, model="sonnet", tools=None):
-    tool_args = [] if tools is None else ["--tools", tools]
-    proc = subprocess.run(
-        ["claude", "--model", resolve_model(model), *tool_args, "-p", prompt, "--output-format", "json"],
-        capture_output=True, text=True, timeout=300)
-    if proc.returncode != 0:
-        raise RuntimeError(f"claude exited {proc.returncode}: {(proc.stderr or proc.stdout)[-300:]}")
-    payload = json.loads(proc.stdout)
+    text, usage, tokens = isolated.call(prompt, model, tools)
     with lock:
-        models_seen.update(payload.get("modelUsage", {}))
-    return payload["result"].strip()
+        models_seen.update(usage)
+        tokens_seen.append(tokens)
+    return text
 
 
 def main(probes, out, runs):
@@ -133,6 +132,8 @@ def main(probes, out, runs):
     with ThreadPoolExecutor(3) as ex:
         list(ex.map(one, jobs))
     print(len(results), "runs;", sum("error" in r for r in results), "errors; models:", sorted(models_seen))
+    if tokens_seen:
+        print(len(tokens_seen), "calls; input tokens min", min(tokens_seen), "max", max(tokens_seen))
 
 
 if __name__ == "__main__":
