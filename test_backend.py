@@ -81,7 +81,7 @@ def test_local_backend_uses_the_cli(monkeypatch):
     assert seen["kwargs"]["timeout"] == 120
 
 
-def test_local_backend_can_disable_all_tools(monkeypatch):
+def test_local_backend_isolates_a_call_with_tools_disabled(monkeypatch):
     seen = {}
 
     def fake_run(cmd, **kwargs):
@@ -90,7 +90,10 @@ def test_local_backend_can_disable_all_tools(monkeypatch):
 
     monkeypatch.setattr(subprocess, "run", fake_run)
     call_claude("hi", model="sonnet", tools="")
-    assert seen["cmd"] == ["claude", "--model", "claude-sonnet-5-6", "--tools", "", "-p", "hi"]
+    assert seen["cmd"] == [
+        "claude", "--model", "claude-sonnet-5-6", "--safe-mode", "--strict-mcp-config",
+        "--system-prompt", agent_common.ISOLATED_SYSTEM_PROMPT, "--tools", "", "-p", "hi",
+    ]
 
 
 def test_api_backend_ignores_the_tools_option(fake_sdk):

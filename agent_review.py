@@ -12,9 +12,10 @@ from agent_common import call_claude, get_judge, read_env_key
 # Model is per-reviewer so tiering can be tested one role at a time. The judge in
 # judge_review() is deliberately left on the default (sonnet) — changing reviewers
 # and judge together would make a regression impossible to attribute.
-# Reviewer and judge calls run with every tool disabled (`claude --tools ""`), so the isolation the
-# diamond relies on is enforced rather than requested in the prompt. Code generation and fix calls
-# keep the CLI defaults. Findings in FINDINGS.md were measured WITHOUT this restriction (see NOTES.md).
+# Reviewer and judge calls are isolated (no tools, MCP services, CLAUDE.md, memory or git status;
+# see claude_command()), so the isolation the diamond relies on is enforced rather than requested in
+# the prompt. Code generation and fix calls keep the CLI defaults. Findings in FINDINGS.md were
+# measured WITHOUT this restriction (see NOTES.md).
 ISOLATED_TOOLS = ""
 
 REVIEWERS = {

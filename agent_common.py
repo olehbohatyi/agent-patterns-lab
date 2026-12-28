@@ -74,6 +74,8 @@ MODEL_IDS = {
     "haiku": "claude-haiku-5-5",
     "opus": "claude-opus-5-6",
 }
+# Replaces Claude Code's default system prompt on isolated calls; the default one carries git status.
+ISOLATED_SYSTEM_PROMPT = "You are a helpful assistant."
 API_MAX_TOKENS = 16000        # thinking tokens count toward max_tokens (docs: thinking-steering-and-cost)
 API_TIMEOUT_SECONDS = 120.0   # same limit as the local backend's subprocess timeout
 
@@ -131,15 +133,28 @@ class CallFailedError(RuntimeError):
     model answer: a reviewer's "review" or a judge's verdict. Measured: the LLM judge gave
     OK on a review that was just a CLI error message in 5 of 6 runs (see NOTES.md)."""
 
+def claude_command(prompt: str, model: str, tools: str | None = None) -> list[str]:
+    """The `claude` command for one call. tools="" means an ISOLATED call, as reviewers and judges
+    need: no built-in tools (`--tools ""`), no CLAUDE.md, memory, plugins or hooks (`--safe-mode`),
+    no connected MCP services (`--strict-mcp-config`; `--tools ""` alone leaves them available) and
+    no git status (own `--system-prompt`). The account's email address still reaches the model.
+    None leaves the CLI's defaults."""
+    if tools is None:
+        flags = []
+    else:
+        flags = ["--tools", tools]
+        if tools == "":
+            flags = ["--safe-mode", "--strict-mcp-config",
+                     "--system-prompt", ISOLATED_SYSTEM_PROMPT, *flags]
+    return ["claude", "--model", resolve_model(model), *flags, "-p", prompt]
+
 def _call_local(prompt: str, model: str, tools: str | None = None) -> str:
-    """Calls Claude Code in non-interactive mode and returns the response. `tools` is passed
-    as `--tools`: "" disables every tool (enforced isolation, verified to stop a file read
-    that default tools allow); None leaves the CLI's defaults. Raises CallFailedError on a
-    non-zero exit or empty output (and subprocess.TimeoutExpired / FileNotFoundError
-    propagate), matching the API backend, whose SDK errors propagate."""
-    tool_args = [] if tools is None else ["--tools", tools]
+    """Calls Claude Code in non-interactive mode and returns the response (see claude_command()
+    for `tools`). Raises CallFailedError on a non-zero exit or empty output (and
+    subprocess.TimeoutExpired / FileNotFoundError propagate), matching the API backend, whose SDK
+    errors propagate."""
     result = subprocess.run(
-        ["claude", "--model", resolve_model(model), *tool_args, "-p", prompt],
+        claude_command(prompt, model, tools),
         capture_output=True,
         text=True,
         timeout=120
