@@ -7,6 +7,7 @@ invokes the CLI, not agent_common.call_claude()."""
 import json, subprocess, sys, time, threading
 sys.path.insert(0, ".")
 import agent_review
+from agent_common import resolve_model
 from concurrent.futures import ThreadPoolExecutor
 SP = __import__("os").path.dirname(__import__("os").path.abspath(__file__)) + "/"
 mode, out = sys.argv[1], sys.argv[2]
@@ -25,7 +26,7 @@ elif mode == "llm":
         # available; `result` is the same text plain stdout would have been.
         tool_args = [] if tools is None else ["--tools", tools]
         proc = subprocess.run(
-            ["claude", "--model", model, *tool_args, "-p", prompt, "--output-format", "json"],
+            ["claude", "--model", resolve_model(model), *tool_args, "-p", prompt, "--output-format", "json"],
             capture_output=True, text=True, timeout=120,
         )
         if proc.returncode != 0:

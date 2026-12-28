@@ -8,7 +8,7 @@ import pytest
 
 import agent_common
 from agent_common import (
-    API_MODEL_IDS, call_claude, get_backend, parse_cli, resolve_api_model, set_backend,
+    MODEL_IDS, call_claude, get_backend, parse_cli, resolve_model, set_backend,
 )
 
 
@@ -77,7 +77,7 @@ def test_local_backend_uses_the_cli(monkeypatch):
 
     monkeypatch.setattr(subprocess, "run", fake_run)
     assert call_claude("hi", model="haiku") == "from cli"
-    assert seen["cmd"] == ["claude", "--model", "haiku", "-p", "hi"]
+    assert seen["cmd"] == ["claude", "--model", "claude-haiku-5-5", "-p", "hi"]
     assert seen["kwargs"]["timeout"] == 120
 
 
@@ -90,7 +90,7 @@ def test_local_backend_can_disable_all_tools(monkeypatch):
 
     monkeypatch.setattr(subprocess, "run", fake_run)
     call_claude("hi", model="sonnet", tools="")
-    assert seen["cmd"] == ["claude", "--model", "sonnet", "--tools", "", "-p", "hi"]
+    assert seen["cmd"] == ["claude", "--model", "claude-sonnet-5-6", "--tools", "", "-p", "hi"]
 
 
 def test_api_backend_ignores_the_tools_option(fake_sdk):
@@ -103,7 +103,7 @@ def test_api_backend_maps_aliases_and_extracts_text(fake_sdk):
     set_backend("api")
     assert call_claude("hi", model="sonnet") == "hello"
     call = fake_sdk["messages"].calls[0]
-    assert call["model"] == API_MODEL_IDS["sonnet"]
+    assert call["model"] == MODEL_IDS["sonnet"]
     assert call["max_tokens"] == agent_common.API_MAX_TOKENS
     assert call["messages"] == [{"role": "user", "content": "hi"}]
 
@@ -112,7 +112,7 @@ def test_api_backend_passes_unknown_model_names_through(fake_sdk):
     set_backend("api")
     call_claude("hi", model="claude-some-future-model")
     assert fake_sdk["messages"].calls[0]["model"] == "claude-some-future-model"
-    assert resolve_api_model("haiku") == "claude-haiku-4-5-20251001"
+    assert resolve_model("haiku") == "claude-haiku-5-5"
 
 
 def test_api_backend_ignores_non_text_blocks(fake_sdk):
@@ -192,3 +192,20 @@ def test_parse_cli_rejects_unknown_backend(monkeypatch):
     with pytest.raises(SystemExit) as exc:
         parse_cli()
     assert exc.value.code == 2
+
+
+@pytest.mark.parametrize("alias, model_id", [
+    ("sonnet", "claude-sonnet-5-6"), ("opus", "claude-opus-5-6"), ("haiku", "claude-haiku-5-5"),
+])
+def test_both_backends_send_the_same_full_model_id(monkeypatch, fake_sdk, alias, model_id):
+    seen = {}
+
+    def fake_run(cmd, **kwargs):
+        seen["cmd"] = cmd
+        return types.SimpleNamespace(stdout="ok", stderr="", returncode=0)
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    call_claude("hi", model=alias)
+    set_backend("api")
+    call_claude("hi", model=alias)
+    assert seen["cmd"][2] == model_id == fake_sdk["messages"].calls[0]["model"]

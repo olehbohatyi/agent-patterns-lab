@@ -64,14 +64,15 @@ def read_env_key(name: str, path: str | None = None) -> str | None:
             return value or None
     return None
 
-# CLI aliases used throughout the agents -> API model IDs. IDs are from the Models
-# overview page (platform.claude.com/docs/en/models/overview); the API needs real
-# IDs. Whether the CLI's "sonnet"/"haiku" aliases resolve to exactly these models has
-# not been verified. Names not in the map pass through, so a full ID also works.
-API_MODEL_IDS = {
-    "sonnet": "claude-sonnet-5",
-    "haiku": "claude-haiku-4-5-20251001",
-    "opus": "claude-opus-5-5",
+# Short names used throughout the agents -> full model IDs, used by BOTH backends so they
+# run the same models. The CLI's own aliases are not passed through: they can lag or move
+# (on 2026-12-28 `--model sonnet` ran claude-sonnet-5-5, not 5-6). Update the IDs here.
+# Names not in the map pass through, so a full ID also works. NOTES.md / FINDINGS.md were
+# measured on older models.
+MODEL_IDS = {
+    "sonnet": "claude-sonnet-5-6",
+    "haiku": "claude-haiku-5-5",
+    "opus": "claude-opus-5-6",
 }
 API_MAX_TOKENS = 16000        # thinking tokens count toward max_tokens (docs: thinking-steering-and-cost)
 API_TIMEOUT_SECONDS = 120.0   # same limit as the local backend's subprocess timeout
@@ -90,8 +91,8 @@ def set_backend(name: str) -> None:
 def get_backend() -> str:
     return _backend
 
-def resolve_api_model(model: str) -> str:
-    return API_MODEL_IDS.get(model, model)
+def resolve_model(model: str) -> str:
+    return MODEL_IDS.get(model, model)
 
 def _get_api_client():
     """One shared Anthropic client (the diamond's reviewers call from several threads).
@@ -115,7 +116,7 @@ def _call_api(prompt: str, model: str) -> str:
     answer."""
     client = _get_api_client()
     response = client.messages.create(
-        model=resolve_api_model(model),
+        model=resolve_model(model),
         max_tokens=API_MAX_TOKENS,
         messages=[{"role": "user", "content": prompt}],
     )
@@ -138,7 +139,7 @@ def _call_local(prompt: str, model: str, tools: str | None = None) -> str:
     propagate), matching the API backend, whose SDK errors propagate."""
     tool_args = [] if tools is None else ["--tools", tools]
     result = subprocess.run(
-        ["claude", "--model", model, *tool_args, "-p", prompt],
+        ["claude", "--model", resolve_model(model), *tool_args, "-p", prompt],
         capture_output=True,
         text=True,
         timeout=120
