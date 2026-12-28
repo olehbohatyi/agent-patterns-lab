@@ -1812,3 +1812,39 @@ git-status injection is not documented there. Not tried. Running the calls from 
 outside the repo is another option, also not tried, and would need a check that it really drops the
 context before it is relied on. The 0 of 4 vs 1 of 2 marker check is small; it supports "the capability is
 removed", not a rate.
+
+## Model update and re-test (2026-12-28): sonnet 5.6, opus 5.6, haiku 5.5
+Both backends now send the same full model IDs (`MODEL_IDS`). Before this, the CLI aliases ran
+`claude-sonnet-5-5` / `claude-haiku-5-5` while the API map still sent `claude-sonnet-5` /
+`claude-haiku-4-5-20251001`. The API side was checked only with the fake SDK; no live API call.
+
+Criteria written before the run (`calibration/PREREGISTRATION_models_2026-12.md`). Judge:
+`claude-sonnet-5-6`, tools disabled. 0 errors; `modelUsage` showed only the intended models.
+
+**A. Frozen reviews** (`llm_results_sonnet-5-6.json`, 27 x 3): majority matched the labels 26/27, the
+same count as `claude-sonnet-5` with tools disabled, and no case was unstable between repeats.
+- The miss is `prime-sonnet-missrun-style` (label OK, now BLOCK 3/3). The review calls the branch order
+  awkward and never says it is wrong; the judge read the quoted `if n == 1: return True` and inferred
+  the bug itself. The rubric says to block on what the review describes, so this judge went beyond the
+  text. It caught a real defect, which also means it is not a pure check on the review.
+- `prime-default-performance` (contestable): OBB before, now OOO.
+
+**B. Planted defects** (`probe_results_2026-12.json`, 5 runs per cell; FAIL = some category blocked):
+
+| Probe (owner) | sonnet 5.6 reviewers | haiku 5.5 reviewers |
+|---|---|---|
+| path traversal (security) | FAIL 5/5, owner 5/5; test_coverage also 4/5 | FAIL 5/5, owner 5/5; test_coverage also 2/5 |
+| O(n^2) dedupe (performance) | FAIL 5/5, owner only | FAIL 5/5, owner only |
+| is_prime(1) (test_coverage) | FAIL 5/5, owner 5/5; security also 1/5 | **FAIL 3/5**, owner 3/5 |
+
+- The two haiku passes on `is_prime(1)` are the Phase 3 lane-check gap again: other reviewers named
+  the bug and marked it out of their lane, and test_coverage did not mention it (read in one of the two).
+  Phase 3 had haiku 3/3 here and called its cross-lens restating protective; haiku 5.5 disclaims
+  explicitly, so that does not carry over. 3/5 vs 5/5 is too small to rank the two.
+- The test_coverage block on path traversal that was read was for a missing `encoding=` in `open()`,
+  which the judge itself called borderline.
+
+**Limits.** Every probe has a planted defect, so over-blocking of clean code was not measured: a judge
+that blocks more would score the same or better here. The older runs used different setups and sample
+sizes, and the path-traversal test file here is a shortened 3-test version, so this is not a
+before/after comparison of models. Counts for these probes, not rates.

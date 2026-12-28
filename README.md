@@ -14,7 +14,8 @@ first comparison turned out not to establish it — see the correction in [FINDI
 > **Status: research closed.** The findings were measured on `claude -p` with the `sonnet` and `haiku`
 > aliases, which resolved to `claude-sonnet-5` and `claude-haiku-4-5-20251001` when checked on
 > 2026-09; the resolved model was not recorded during the experiments, and the results have not been
-> re-run on later model versions. Reviewer and judge calls have run with tool access disabled since 2026-10-07,
+> re-run on later model versions, apart from the limited re-test recorded in `NOTES.md`. The agents
+> now use `claude-sonnet-5-6` and `claude-haiku-5-5`. Reviewer and judge calls have run with tool access disabled since 2026-10-07,
 > after the research (auto-loaded context such as git status and `CLAUDE.md` is not addressed). `calibration/llm_results.json` has `model_usage` null because it predates that
 > logging (`llm_results_notools.json` has it). Licensed under MIT ([LICENSE](LICENSE)).
 
@@ -131,8 +132,8 @@ python agent_graph.py "reverse a string"
 ### Backends
 
 Every agent accepts `--backend {local,api}`. The default, `local`, calls the `claude -p` CLI; `api` calls
-the Anthropic Messages API through the Python SDK (model aliases `sonnet`/`haiku`/`opus` map to real API
-model IDs in `agent_common.py`):
+the Anthropic Messages API through the Python SDK. Both use the same full model IDs for `sonnet`/`haiku`/`opus`
+(`MODEL_IDS` in `agent_common.py`), not the CLI's own aliases:
 
 ```bash
 python agent_graph.py "reverse a string" --backend api

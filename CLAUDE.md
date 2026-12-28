@@ -103,9 +103,10 @@ code generation) is how the Phase 4 probes in `NOTES.md` were run. (Before the s
 ## Architecture notes
 
 - `call_claude()` (in `agent_common.py`) dispatches on a module-level backend set once by `parse_cli()`:
-  `local` invokes `claude -p` as a subprocess with a 120s timeout and returns raw stdout; `api` makes one
-  Anthropic Messages API call (aliases mapped to real model IDs, one shared client, SDK errors propagate
-  rather than reading as an empty answer). All findings were measured on `local`; `claude -p` can read the
+  `local` invokes `claude -p` as a subprocess with a 120s timeout and returns its stripped stdout (raising on a
+  failed call); `api` makes one Anthropic Messages API call (one shared client, SDK errors propagate
+  rather than reading as an empty answer). Both backends send the same full model IDs (`MODEL_IDS`);
+  the CLI's own aliases are not used. All findings were measured on `local`; `claude -p` can read the
   working directory and the API can't, so treat the backends as different systems. There is no structured
   output parsing, just string prompts in and code out. Prompts explicitly tell Claude
   not to write files itself (no tool use) — earlier versions that just said "save it in a single file"

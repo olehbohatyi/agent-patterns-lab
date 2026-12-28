@@ -226,6 +226,9 @@ code doesn't have".)
   agreed with Jev on that review but flipped other cases, so the disagreement is not stable evidence. The corpus had no near-boundary cases, so the
   0.5 threshold is untested, and it comes from three defect setups; see NOTES.md "Jev judge, stage 1
   calibration". Both judges share the reviewer-miss blind spot.
+- **Newer models are only spot-checked.** The findings above predate `claude-sonnet-5-6` and
+  `claude-haiku-5-5`. A small re-test (NOTES.md "Model update and re-test") still found the lane-check
+  gap (haiku reviewers passed `prime_bug` in 2 of 5 runs) and did not measure over-blocking.
 - **Reviewer coverage of false claims** (C1) and of the extra behavior fixes
   introduce is untested, because the fix experiments ran without a second
   review pass.
