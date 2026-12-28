@@ -1875,3 +1875,45 @@ the 8 blocks was a defect under the rules (one rater, who also wrote the code).
 
 **Limits.** Six small functions, not measured on older models, so no claim that the new models are
 better or worse at this. Calls ran from the repo, so auto-loaded context reached them.
+
+## Real isolation for reviewer and judge calls (2026-12-28)
+**Correction to the two sections above and to "Tools disabled for reviewer and judge calls":**
+`--tools ""` disables only built-in tools. Connected MCP services stayed available: one probe from a
+temporary folder was offered 292 MCP tools, later probes 0, so they connect intermittently. 74 of 81
+judge calls in `llm_results_notools.json` (and 1 of 81 in `llm_results_sonnet-5-6.json`) used over
+100k input tokens, which is probably those tools; not confirmed. Whether such a tool could have run
+was not tested (no `mcp__` allow rules in the settings).
+
+What reached the model (markers planted in a temporary repo, plus questions in this one):
+
+| | default | `--safe-mode` | plus own `--system-prompt` |
+|---|---|---|---|
+| `CLAUDE.md`, project memory | yes | no | no |
+| git branch, commits, file names | yes | **yes** | no |
+| account email address | yes | yes | **yes** |
+
+Isolated calls (`tools=""`, see `claude_command()`) now add `--safe-mode --strict-mcp-config
+--system-prompt`. Checked from inside the desktop app; a plain terminal was not checked. Code
+generation and fix calls are unchanged and still get all of the above.
+
+### Re-test (`calibration/PREREGISTRATION_isolated_2026-12.md`)
+`*_isolated.json`; 609 calls, 0 errors, no call offered a tool or MCP server; diamond calls used
+1034-2490 input tokens.
+
+| | before | isolated |
+|---|---|---|
+| Judge on frozen reviews, majority vs labels | 26/27 | 27/27 (one case BBB -> OOB) |
+| Planted defects, runs ending FAIL | 28/30 | 30/30 |
+| Correct code, runs ending FAIL | 8/36 | 10/36 (haiku 8/18, sonnet 2/18) |
+| Security blocks on the dedupe and `is_prime(1)` probes, which plant no security flaw | 1/20 | 16/20 |
+
+- The 26 -> 27 and 8 -> 10 differences are within what these sample sizes can't separate. The jump in
+  security blocks is not: isolated reviewers added hedged denial-of-service notes, often marked "not a
+  security issue", and the judge's hedging clause blocked on them. Three changes were made at once
+  (no `CLAUDE.md`, no git, different system prompt), so none is identified as the cause.
+- Correct-code blocks, read one by one: 5 `is_prime` huge input, 2 `remove_duplicates` memory or
+  pathological hashes, 1 `clamp` NaN, 1 `merge_intervals` style (the review's optional snippet would
+  crash; the code under review is fine), all over-blocking by the earlier rules; 1
+  `read_file_in_directory` unbounded read, which is debatable (untrusted filenames are a plausible use).
+- The `prime_bug` haiku result (3/5 -> 5/5 owner blocks) is a two-run difference; the lane-check gap
+  is not shown to be gone.

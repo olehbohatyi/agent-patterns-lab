@@ -57,8 +57,8 @@ can read files in the working directory unless told not to (checked
 directly). The judge didn't do so in 3 checks, so the isolation held in
 practice. The earlier "each call is a blank slate" claim was wrong. *Inspected +
 measured.* (NOTES: "Isolation caveat".) Since 2026-10-07 reviewer and judge calls run with tool access
-disabled (`claude --tools ""`), which stopped a file read in 4 of 4 checked runs; auto-loaded context
-(git status, `CLAUDE.md`) is not addressed. Every finding here was measured before that change. (NOTES: "Tools disabled for reviewer and judge calls".)
+disabled (`claude --tools ""`), which stopped a file read in 4 of 4 checked runs; that did not cover
+MCP services, `CLAUDE.md` or git status, which were closed on 2026-12-28. Every finding here was measured before both changes. (NOTES: "Real isolation for reviewer and judge calls".)
 
 **V3. Reviewers miss defects intermittently.** In the Phase 4 performance-route
 runs (sonnet reviewers), the performance reviewer missed a seeded O(n²) defect in
@@ -214,7 +214,8 @@ code doesn't have".)
 
 - **Judge blindness** (V1) is architectural; the memory-complexity rubric gap
   and the lane-check trade-off (V4) are unresolved.
-- **Isolation** is a convention (V2); nothing enforces "do not use tools."
+- **Isolation** (V2) is enforced for reviewer and judge calls since 2026-12-28, except that the account
+  email reaches the model; code generation and fix calls are not isolated.
 - **Backend dependence.** `claude -p` runs in the repository, can read files there and loads project
   context; a bare API call sees only the prompt and carries no CLI system prompt. Whether any finding
   depended on those differences (context-related ones such as X2, the isolation finding V2, and the
@@ -229,7 +230,9 @@ code doesn't have".)
 - **Newer models are only spot-checked.** The findings above predate `claude-sonnet-5-6` and
   `claude-haiku-5-5`. A small re-test (NOTES.md "Model update and re-test") still found the lane-check
   gap (haiku reviewers passed `prime_bug` in 2 of 5 runs). On correct code, 8 of 36 runs were blocked,
-  mostly on a hedged security note (NOTES.md "Over-blocking on correct code").
+  mostly on a hedged security note (NOTES.md "Over-blocking on correct code"). With reviewer and judge calls fully isolated it was
+  10 of 36, and security blocks on defects that are not security flaws rose from 1 of 20 to 16 of 20
+  (NOTES.md "Real isolation for reviewer and judge calls").
 - **Reviewer coverage of false claims** (C1) and of the extra behavior fixes
   introduce is untested, because the fix experiments ran without a second
   review pass.

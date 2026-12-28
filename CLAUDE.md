@@ -156,11 +156,12 @@ code generation) is how the Phase 4 probes in `NOTES.md` were run. (Before the s
   that misses a defect entirely cannot be caught downstream (confirmed directly by feeding a fabricated
   "no issues found" review against genuinely vulnerable code — clean OK). Giving the judge the code
   would close that gap but turn it into a fifth reviewer rather than an independent check. Separately:
-  `claude -p` is not sandboxed by default. Reviewer and judge calls now run with tool access disabled
-  (`--tools ""`, `ISOLATED_TOOLS` in `agent_review.py`; checked to stop a file read, small n; the API
-  backend has no tools), but auto-loaded context (`CLAUDE.md`, git status) is NOT addressed, so "the
-  judge sees only the review text" is only partly enforced. Prompts were deliberately not reworded, and
-  all research findings predate the restriction (NOTES.md "Tools disabled for reviewer and judge calls").
+  `claude -p` is not sandboxed by default. Reviewer and judge calls are isolated (`tools=""` makes
+  `claude_command()` add `--safe-mode --strict-mcp-config --system-prompt`: no tools, MCP services,
+  `CLAUDE.md`, memory or git status; the account email still reaches the model; the API backend has
+  none of these). `--tools ""` alone leaves MCP services available. Code generation and fix calls keep
+  the CLI defaults. Prompts were deliberately not reworded, and all research findings predate the
+  isolation (NOTES.md "Real isolation for reviewer and judge calls").
 - `agent_graph.py`'s `route_fix()` builds one fix prompt carrying the reviews of every blocked category,
   so none is silently dropped for the attempt, then the graph loop re-reviews after each fix rather than
   reviewing once, up to `MAX_GRAPH_ATTEMPTS` (2). The Phase 4 probes in `NOTES.md` were run on an earlier
