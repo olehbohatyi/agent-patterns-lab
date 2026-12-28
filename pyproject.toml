@@ -13,5 +13,9 @@ api = ["anthropic"]
 # --judge jev (agent_review.py) and calibration/run_cal.py
 jev = ["typesafe-sdk"]
 
+# Bare `pytest` runs the repo's own tests, not the generated test_solution.py left by an agent run.
+[tool.pytest.ini_options]
+testpaths = ["test_backend.py", "test_judge.py", "test_common.py"]
+
 [tool.uv]
 package = false
