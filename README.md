@@ -79,7 +79,7 @@ hand-authored source, and are gitignored.
 
 ## Requirements
 
-- Python 3
+- Python 3.15 or newer (`.python-version` pins 3.15.3 for `uv`)
 - [pytest](https://pytest.org)
 - The `claude` CLI available on `PATH` (only needed to run the agent scripts themselves, not to run
   the tests)
@@ -91,6 +91,7 @@ hand-authored source, and are gitignored.
 `pyproject.toml` declares both as optional extras, so `pytest` alone is a plain install:
 
 ```bash
+uv venv && source .venv/bin/activate   # Python from .python-version
 uv pip install -e .            # base: pytest only
 uv pip install -e ".[api]"     # + anthropic, for --backend api
 uv pip install -e ".[jev]"     # + typesafe-sdk, for --judge jev
