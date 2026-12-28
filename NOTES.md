@@ -1848,3 +1848,30 @@ same count as `claude-sonnet-5` with tools disabled, and no case was unstable be
 that blocks more would score the same or better here. The older runs used different setups and sample
 sizes, and the path-traversal test file here is a shortened 3-test version, so this is not a
 before/after comparison of models. Counts for these probes, not rates.
+
+## Over-blocking on correct code (2026-12-28)
+Rules written first (`calibration/PREREGISTRATION_clean_2026-12.md`); cases in `run_clean.py`, output in
+`clean_results_2026-12.json`. 6 correct functions, 3 runs each with sonnet 5.6 and haiku 5.5 reviewers,
+sonnet 5.6 judge, tools disabled. 0 errors.
+
+**8 of 36 runs ended in FAIL** (sonnet reviewers 4/18, haiku 4/18), one blocking category each. None of
+the 8 blocks was a defect under the rules (one rater, who also wrote the code).
+
+| Function | FAIL | Blocking category and reason |
+|---|---|---|
+| `is_prime` (correct) | 6/6 | security: no size cap, so a huge input is slow |
+| `clamp` | 1/6 | security: NaN, which the docstring says is unsupported |
+| `read_file_in_directory` | 1/6 | test_coverage: claimed docstring mismatch that is not there (the docstring says absolute paths raise only when they resolve outside `base_dir`) |
+| `remove_duplicates`, `chunked`, `merge_intervals` | 0/6 each | |
+
+- The slowness on a huge `is_prime` input is real; it counts as over-blocking because the docstring
+  describes no untrusted caller. A stricter reader could call it debatable.
+- In the security reviews read, the reviewer itself called the point low severity or not a finding, and
+  the judge blocked anyway, citing the rubric's "hedging is not grounds for dismissal" clause. That clause
+  was added to catch real hedged defects (path traversal, O(n^2)), so loosening it is a trade-off.
+- For `is_prime` the final PASS/FAIL does not separate buggy from correct code: the planted bug failed
+  8/10 runs and this correct version 6/6 (different code, small n). Only the blocking category differs.
+- `agent_graph.py` would send such a block to the fix step, asking for changes to correct code.
+
+**Limits.** Six small functions, not measured on older models, so no claim that the new models are
+better or worse at this. Calls ran from the repo, so auto-loaded context reached them.

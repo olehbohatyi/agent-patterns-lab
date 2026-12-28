@@ -228,7 +228,8 @@ code doesn't have".)
   calibration". Both judges share the reviewer-miss blind spot.
 - **Newer models are only spot-checked.** The findings above predate `claude-sonnet-5-6` and
   `claude-haiku-5-5`. A small re-test (NOTES.md "Model update and re-test") still found the lane-check
-  gap (haiku reviewers passed `prime_bug` in 2 of 5 runs) and did not measure over-blocking.
+  gap (haiku reviewers passed `prime_bug` in 2 of 5 runs). On correct code, 8 of 36 runs were blocked,
+  mostly on a hedged security note (NOTES.md "Over-blocking on correct code").
 - **Reviewer coverage of false claims** (C1) and of the extra behavior fixes
   introduce is untested, because the fix experiments ran without a second
   review pass.
