@@ -106,31 +106,34 @@ def call_claude_json(prompt, model="sonnet", tools=None):
     return payload["result"].strip()
 
 
-agent_review.call_claude = call_claude_json
-out = sys.argv[1]
-runs = int(sys.argv[2]) if len(sys.argv) > 2 else 5
-results = []
+def main(probes, out, runs):
+    agent_review.call_claude = call_claude_json
+    results = []
 
 
-def one(job):
-    reviewer, probe, rep = job
-    code, tests, owner = PROBES[probe]
-    row = dict(reviewer_model=resolve_model(reviewer), probe=probe, owner=owner, rep=rep)
-    try:
-        reviews = {name: call_claude_json(
-            f"{cfg['instruction']}\n\nCode (solution.py):\n{code}\n\nTests (test_solution.py):\n{tests}",
-            model=reviewer, tools=agent_review.ISOLATED_TOOLS)
-            for name, cfg in agent_review.REVIEWERS.items()}
-        passed, report, verdicts = agent_review.aggregate_verdict(reviews)
-        row.update(passed=passed, verdicts=verdicts, reviews=reviews, report=report)
-    except Exception as e:
-        row["error"] = f"{type(e).__name__}: {e}"[:400]
-    with lock:
-        results.append(row)
-        json.dump(results, open(out, "w"), indent=1)
+    def one(job):
+        reviewer, probe, rep = job
+        code, tests, owner = probes[probe]
+        row = dict(reviewer_model=resolve_model(reviewer), probe=probe, owner=owner, rep=rep)
+        try:
+            reviews = {name: call_claude_json(
+                f"{cfg['instruction']}\n\nCode (solution.py):\n{code}\n\nTests (test_solution.py):\n{tests}",
+                model=reviewer, tools=agent_review.ISOLATED_TOOLS)
+                for name, cfg in agent_review.REVIEWERS.items()}
+            passed, report, verdicts = agent_review.aggregate_verdict(reviews)
+            row.update(passed=passed, verdicts=verdicts, reviews=reviews, report=report)
+        except Exception as e:
+            row["error"] = f"{type(e).__name__}: {e}"[:400]
+        with lock:
+            results.append(row)
+            json.dump(results, open(out, "w"), indent=1)
 
 
-jobs = [(m, p, r) for m in ("sonnet", "haiku") for p in PROBES for r in range(1, runs + 1)]
-with ThreadPoolExecutor(3) as ex:
-    list(ex.map(one, jobs))
-print(len(results), "runs;", sum("error" in r for r in results), "errors; models:", sorted(models_seen))
+    jobs = [(m, p, r) for m in ("sonnet", "haiku") for p in probes for r in range(1, runs + 1)]
+    with ThreadPoolExecutor(3) as ex:
+        list(ex.map(one, jobs))
+    print(len(results), "runs;", sum("error" in r for r in results), "errors; models:", sorted(models_seen))
+
+
+if __name__ == "__main__":
+    main(PROBES, sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 5)
