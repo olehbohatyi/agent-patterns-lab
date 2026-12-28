@@ -15,8 +15,8 @@ then check the result against pytest.
 - [agent_diamond.py](agent_diamond.py) — the loop agent plus a "diamond" review stage: once tests pass,
   4 reviewers (security, performance, style, test coverage) run in parallel over the same code, then
   each review is judged in isolation for BLOCK/OK and Python computes the final verdict.
-- [agent_graph.py](agent_graph.py) — builds on `agent_diamond.py` by routing: which category blocked
-  picks a category-specific fix prompt (security, performance, or a generic fallback), applies the fix,
+- [agent_graph.py](agent_graph.py) — builds on `agent_diamond.py` by routing: every blocked
+  category's review goes into one combined fix prompt; it applies the fix,
   re-reviews, and repeats up to `MAX_GRAPH_ATTEMPTS` (2) rather than reviewing once and stopping.
 
 The four scripts share their code through two modules: [agent_common.py](agent_common.py) (`call_claude`,
@@ -25,7 +25,7 @@ The four scripts share their code through two modules: [agent_common.py](agent_c
 reviewers, `judge_review`, `parse_verdict`, `aggregate_verdict`), the latter used by `agent_diamond.py`
 and `agent_graph.py`. Each `agent_*.py` is now mostly its own `main()` flow.
 
-All four take the task description as `sys.argv[1]`. [solution.py](solution.py) and
+All four take the task description as a positional argument (parsed by `parse_cli()`). [solution.py](solution.py) and
 [test_solution.py](test_solution.py) are generated output overwritten on every run — they are
 gitignored, not committed. Because all four scripts share those same two filenames, concurrent runs
 in the same directory clobber each other — run one at a time.
@@ -40,6 +40,11 @@ vs. haiku reviewer tiering; Phase 4: graph routing, security vs. performance rou
 they are — read it before "simplifying" them.
 
 ## Commands
+
+Run all of the repo's own tests (`testpaths` in `pyproject.toml` leaves the generated file out):
+```bash
+pytest
+```
 
 Run the tests for whatever solution/tests were last generated:
 ```bash
@@ -156,10 +161,10 @@ code generation) is how the Phase 4 probes in `NOTES.md` were run. (Before the s
   backend has no tools), but auto-loaded context (`CLAUDE.md`, git status) is NOT addressed, so "the
   judge sees only the review text" is only partly enforced. Prompts were deliberately not reworded, and
   all research findings predate the restriction (NOTES.md "Tools disabled for reviewer and judge calls").
-- `agent_graph.py`'s `route_fix()` picks a fix prompt by which category blocked (security → add
-  validation/trust boundary; performance → fix the algorithmic complexity; anything else → generic),
-  then the graph loop re-reviews after each fix rather than reviewing once, up to `MAX_GRAPH_ATTEMPTS`
-  (2). Routing itself is reliable — right category, right prompt, every time it fires. Fix quality is
+- `agent_graph.py`'s `route_fix()` builds one fix prompt carrying the reviews of every blocked category,
+  so none is silently dropped for the attempt, then the graph loop re-reviews after each fix rather than
+  reviewing once, up to `MAX_GRAPH_ATTEMPTS` (2). The Phase 4 probes in `NOTES.md` were run on an earlier
+  version with one prompt per category; there routing was reliable. Fix quality is
   not: the security route, across several runs, either refused to produce a fix at all or "fixed" the
   flaw by hardcoding a cwd-scoped directory sandbox that silently breaks the task's own "accept any
   path" requirement — a real, reproducible tension between "add a trust boundary" and a task spec that
